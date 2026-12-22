@@ -1339,7 +1339,7 @@ function drawIntro(){
   cx.save();TY=EXTRA/2;cx.translate(0,TY);
   const a=Math.min(1,G.introT/0.25),s=a<1?0.7+0.3*(1-Math.pow(1-a,3))+0.06*Math.sin(a*Math.PI):1;
   cx.translate(DW/2,390);cx.scale(s,s);cx.translate(-DW/2,-390);
-  panel(44,190,332,412,30,'#fff');
+  panel(44,190,332,436,30,'#fff');
   const g=cx.createLinearGradient(0,168,0,224);g.addColorStop(0,'#ff7ad9');g.addColorStop(1,'#ff3fa4');
   rr(84,166,252,54,20);cx.fillStyle=g;cx.fill();
   text(G.li<ENDLESS_INDEX?'LEVEL '+(G.li+1):'ENDLESS',DW/2,194,30,'#fff','center','#9a1f63');
@@ -1353,7 +1353,7 @@ function drawIntro(){
   text('Pop every pixel to reveal',DW/2,462,18,INK);
   text('the hidden painting!',DW/2,484,18,INK);
   for(const[label,x]of[[G.total+' pixels',DW/2-74],[G.nShooters+' buddies',DW/2+74]]){rr(x-66,504,132,30,15);cx.fillStyle='#f1eaff';cx.fill();text(label,x,520,15,'#8a4dff');}
-  pillBtn(84,546,252,58,'PLAY','#7dffb0','#13c48a',()=>{G.intro=false;SFX.launch();},30);
+  pillBtn(102,552,216,52,'PLAY','#7dffb0','#13c48a',()=>{G.intro=false;SFX.launch();},28);
   cx.restore();TY=0;
 }
 
