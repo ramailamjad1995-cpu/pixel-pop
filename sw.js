@@ -1,9 +1,10 @@
 // Pixel Pop service worker: offline app shell (everything is self-hosted).
 // Bump CACHE when you ship a new version so players get the update.
-const CACHE = 'pixelpop-v2';
+const CACHE = 'pixelpop-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
-  './fonts/lilita-one-latin.woff2', './fonts/lilita-one-latin-ext.woff2'];
+  './fonts/lilita-one-latin.woff2', './fonts/lilita-one-latin-ext.woff2',
+  ...['logo','combo-good','combo-great','combo-awesome','close','star-full','star-empty','question','sparkle'].map(n => `./ui/${n}.webp`)];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
