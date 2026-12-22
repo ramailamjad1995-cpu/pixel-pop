@@ -3,6 +3,8 @@
 Pop the pixels, reveal the painting. A portrait casual puzzle game in one HTML file,
 installable as a progressive web app (PWA) and playable offline.
 
+**Play:** https://ramailamjad1995-cpu.github.io/pixel-pop/
+
 ## Files
 
 | File | Purpose |
