@@ -132,7 +132,7 @@ const isStandalone=()=>matchMedia('(display-mode: fullscreen), (display-mode: st
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 addEventListener('beforeinstallprompt',e=>{INSTALL.evt=e;});
 addEventListener('appinstalled',()=>{INSTALL.evt=null;INSTALL.done=true;track('app_installed');});
-function canInstall(){return !INSTALL.done&&!isStandalone()&&(!!INSTALL.evt||isIOS);}
+function canInstall(){return !INSTALL.done&&!isStandalone();}
 function doInstall(){
   track('install_tap',{ios:isIOS});
   if(INSTALL.evt){const e=INSTALL.evt;INSTALL.evt=null;e.prompt();e.userChoice&&e.userChoice.then(c=>track('install_choice',{outcome:c.outcome})).catch(()=>{});}
@@ -1596,15 +1596,18 @@ function drawModal(){
   }else if(M.type==='install'){
     const py=modalFrame('INSTALL','#7dffb0','#13c48a',360,close);
     text('Play full screen, even offline!',DW/2,py+48,16,INK);
-    const steps=[['1','Tap the Share button','share'],['2','Choose "Add to Home Screen"','plus'],['3','Tap "Add", top right','ok']];
+    const steps=isIOS?[['1','Tap the Share button','share'],['2','Choose "Add to Home Screen"','plus'],['3','Tap "Add", top right','ok']]
+      :[['1','Tap ⋮ at the top right of Chrome','dots'],['2','Tap "Add to Home screen"','plus'],['3','Choose "Install"','ok']];
     steps.forEach(([n,label,ic],k)=>{const y=py+96+k*62;
       cx.beginPath();cx.arc(84,y,16,0,Math.PI*2);cx.fillStyle='#8a4dff';cx.fill();text(n,84,y+1,16,'#fff');
       text(label,110,y+1,15,INK,'left');
       if(ic==='share'){cx.strokeStyle='#2f7bff';cx.lineWidth=2.5;cx.lineCap='round';rr(326,y-6,20,18,3);cx.stroke();cx.fillStyle='#fff';cx.fillRect(331,y-8,10,6);
         cx.beginPath();cx.moveTo(336,y+4);cx.lineTo(336,y-14);cx.moveTo(330,y-9);cx.lineTo(336,y-15);cx.lineTo(342,y-9);cx.stroke();cx.lineCap='butt';}
+      else if(ic==='dots'){cx.fillStyle='#5a5a5a';for(let d=-1;d<=1;d++){cx.beginPath();cx.arc(336,y+d*7,2.6,0,Math.PI*2);cx.fill();}}
       else if(ic==='plus'){rr(326,y-10,20,20,5);cx.lineWidth=2.5;cx.strokeStyle='#2f7bff';cx.stroke();cx.beginPath();cx.moveTo(336,y-5);cx.lineTo(336,y+5);cx.moveTo(331,y);cx.lineTo(341,y);cx.stroke();}
     });
-    text('Use Safari: other iPhone browsers may not offer it.',DW/2,py+282,12,'#7a6a9a');
+    if(isIOS)text('Use Safari: other iPhone browsers may not offer it.',DW/2,py+282,12,'#7a6a9a');
+    else{text('Opened from WhatsApp, Instagram etc.?',DW/2,py+272,12,'#7a6a9a');text('Open the link in Chrome first.',DW/2,py+288,12,'#7a6a9a');}
     pillBtn(110,py+300,200,46,'GOT IT','#7dffb0','#13c48a',close,20);
     cx.restore();TY=0;
   }else if(M.type==='shop'){
