@@ -1,6 +1,6 @@
 // Pixel Pop service worker: offline app shell (everything is self-hosted).
 // Bump CACHE when you ship a new version so players get the update.
-const CACHE = 'pixelpop-v10';
+const CACHE = 'pixelpop-v11';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
   './fonts/lilita-one-latin.woff2', './fonts/lilita-one-latin-ext.woff2',
