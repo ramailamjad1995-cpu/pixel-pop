@@ -126,7 +126,18 @@ function flushEvents(){
   try{if(!(navigator.sendBeacon&&navigator.sendBeacon(ANALYTICS_URL,new Blob([body],{type:'application/json'}))))fetch(ANALYTICS_URL,{method:'POST',body,keepalive:true,headers:{'Content-Type':'application/json'}}).catch(()=>{});}catch(e){}
 }
 addEventListener('pagehide',()=>{track('session_end',{secs:Math.round((Date.now()-AN.start)/1000)});flushEvents();});
-addEventListener('appinstalled',()=>track('app_installed'));
+// install: keep Chrome's install event so the game can offer its own INSTALL button
+const INSTALL={evt:null,done:false};
+const isStandalone=()=>matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+addEventListener('beforeinstallprompt',e=>{INSTALL.evt=e;});
+addEventListener('appinstalled',()=>{INSTALL.evt=null;INSTALL.done=true;track('app_installed');});
+function canInstall(){return !INSTALL.done&&!isStandalone()&&(!!INSTALL.evt||isIOS);}
+function doInstall(){
+  track('install_tap',{ios:isIOS});
+  if(INSTALL.evt){const e=INSTALL.evt;INSTALL.evt=null;e.prompt();e.userChoice&&e.userChoice.then(c=>track('install_choice',{outcome:c.outcome})).catch(()=>{});}
+  else G.modal={type:'install'};
+}
 function levelProps(){return{level:G.li<ENDLESS_INDEX?G.li+1:G.li===ENDLESS_INDEX?'endless':'daily',attempt:G.attempt||1,moves:G.moves,secs:Math.round((G.levelTime||0)*10)/10};}
 
 function inPoly(x,y,pts){let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const[xi,yi]=pts[i],[xj,yj]=pts[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins;}return ins;}
@@ -1237,6 +1248,13 @@ function drawOverlay(){
 function drawTitle(){
   const t=G.time;
   livesPill(12,22,100);coinPill(118,22,100);
+  if(canInstall()){
+    const p=1+0.04*Math.sin(G.time*5);cx.save();cx.translate(278,37);cx.scale(p,p);
+    rr(-48,-15,96,30,15);cx.fillStyle='#13c48a';cx.fill();cx.lineWidth=2;cx.strokeStyle='#fff';cx.stroke();
+    cx.strokeStyle='#fff';cx.lineWidth=3;cx.lineCap='round';cx.beginPath();cx.moveTo(-32,-7);cx.lineTo(-32,4);cx.moveTo(-37,0);cx.lineTo(-32,5);cx.lineTo(-27,0);cx.moveTo(-38,8);cx.lineTo(-26,8);cx.stroke();cx.lineCap='butt';
+    text('INSTALL',8,1,15,'#fff','center','#0b7a52');cx.restore();
+    addBtn(230,22,96,30,()=>{SFX.click();doInstall();});
+  }
   cx.save();TY=EXTRA*0.4;cx.translate(0,TY);
   drawLogo(118,t);
   text('Pop the pixels, reveal the painting!',DW/2,236,15,'#fff','center',INK);
@@ -1574,6 +1592,20 @@ function drawModal(){
       coinBtn(84,py+178,252,50,'REFILL',REFILL_PRICE,'7dffb0','13c48a',()=>{if(spendCoins(REFILL_PRICE,'lives_refill')){addLife(LIFE_MAX,'coins');close();}});
       pillBtn(84,py+244,252,50,'▶ WATCH AD: +1','#b99cff','#8a4dff',()=>showRewarded('extra_life',()=>{addLife(1,'ad');close();}),20);
     }else pillBtn(84,py+200,252,50,'OK','#7dffb0','#13c48a',close,22);
+    cx.restore();TY=0;
+  }else if(M.type==='install'){
+    const py=modalFrame('INSTALL','#7dffb0','#13c48a',360,close);
+    text('Play full screen, even offline!',DW/2,py+48,16,INK);
+    const steps=[['1','Tap the Share button','share'],['2','Choose "Add to Home Screen"','plus'],['3','Tap "Add", top right','ok']];
+    steps.forEach(([n,label,ic],k)=>{const y=py+96+k*62;
+      cx.beginPath();cx.arc(84,y,16,0,Math.PI*2);cx.fillStyle='#8a4dff';cx.fill();text(n,84,y+1,16,'#fff');
+      text(label,110,y+1,15,INK,'left');
+      if(ic==='share'){cx.strokeStyle='#2f7bff';cx.lineWidth=2.5;cx.lineCap='round';rr(326,y-6,20,18,3);cx.stroke();cx.fillStyle='#fff';cx.fillRect(331,y-8,10,6);
+        cx.beginPath();cx.moveTo(336,y+4);cx.lineTo(336,y-14);cx.moveTo(330,y-9);cx.lineTo(336,y-15);cx.lineTo(342,y-9);cx.stroke();cx.lineCap='butt';}
+      else if(ic==='plus'){rr(326,y-10,20,20,5);cx.lineWidth=2.5;cx.strokeStyle='#2f7bff';cx.stroke();cx.beginPath();cx.moveTo(336,y-5);cx.lineTo(336,y+5);cx.moveTo(331,y);cx.lineTo(341,y);cx.stroke();}
+    });
+    text('Use Safari: other iPhone browsers may not offer it.',DW/2,py+282,12,'#7a6a9a');
+    pillBtn(110,py+300,200,46,'GOT IT','#7dffb0','#13c48a',close,20);
     cx.restore();TY=0;
   }else if(M.type==='shop'){
     const b=BOOST[M.k],py=modalFrame(b.name,'#7fb2ff','#5a6dff',320,close);
