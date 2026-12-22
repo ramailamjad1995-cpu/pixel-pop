@@ -13,6 +13,9 @@ installable as a progressive web app (PWA) and playable offline.
 | `manifest.webmanifest` | App name, icons, fullscreen portrait mode |
 | `sw.js` | Service worker: offline play and font caching |
 | `icons/` | App icons (192, 512, maskable, Apple touch) |
+| `fonts/` | Self-hosted Lilita One font (no request to Google) |
+| `art/` | Level pictures; see `art/README.md` to add levels from ChatGPT images |
+| `tools/generate-art.mjs` | Generates level art with the OpenAI Images API |
 | `.github/workflows/pages.yml` | Deploys to GitHub Pages on every push to `main` |
 | `_headers` | Cache rules if you host on Netlify or Cloudflare Pages instead |
 
@@ -46,7 +49,14 @@ PWAs need HTTPS; every host above provides it.
 2. Commit and push to `main`.
 3. Players get the new version on their next launch (the page is fetched network-first).
 
+## Analytics
+
+`track()` in `index.html` records level start, complete, fail and quit, booster use, settings changes,
+first-time-user steps and sessions. Events stay on the device (last 300, `localStorage` key
+`pixelpop_events`) until you set `ANALYTICS_URL` to a collector endpoint; then they are sent in batches.
+No personal data is collected: only a random install id, a session id, screen size and language.
+
 ## Saved data
 
-Progress is stored in the browser's `localStorage` under `vaporpop_cleared`.
+Progress is stored in the browser's `localStorage` under `vaporpop_cleared`; settings under `pixelpop_opts`.
 Keep that key name, or players lose their progress.
