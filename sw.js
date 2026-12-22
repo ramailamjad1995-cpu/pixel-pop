@@ -1,8 +1,9 @@
-// Pixel Pop service worker: offline app shell + cached fonts.
+// Pixel Pop service worker: offline app shell (everything is self-hosted).
 // Bump CACHE when you ship a new version so players get the update.
-const CACHE = 'pixelpop-v1';
+const CACHE = 'pixelpop-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
+  './fonts/lilita-one-latin.woff2', './fonts/lilita-one-latin-ext.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -23,12 +24,11 @@ self.addEventListener('fetch', e => {
         .catch(() => caches.match('./index.html')));
       return;
     }
-    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+    // assets (art, icons, fonts): cache-first, and keep anything fetched for offline play
+    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+      return res;
+    })));
     return;
-  }
-  // Google Fonts: cache on first use so the font works offline
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-    e.respondWith(caches.open(CACHE).then(c => c.match(e.request)
-      .then(r => r || fetch(e.request).then(res => { c.put(e.request, res.clone()); return res; }))));
   }
 });
