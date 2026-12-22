@@ -49,6 +49,19 @@ PWAs need HTTPS; every host above provides it.
 2. Commit and push to `main`.
 3. Players get the new version on their next launch (the page is fetched network-first).
 
+## Progression and economy (Phase 1)
+
+| System | Rules |
+|---|---|
+| Coins | First clear: 20 + 10 per star (hard levels ×2). Replays 10, Endless 30, Daily challenge 150 (once a day). |
+| Boosters | +1 Slot (dock up to 7), Shuffle (playable buddies to the front), Hammer (smashes a 3×3 patch). Start with 1 each; buy with coins or a rewarded ad. |
+| Lives | 5 max, one refills every 20 minutes, one is lost per fail. Continuing after a fail gives it back. |
+| Daily reward | 7-day streak calendar; missing a day restarts it. Rewarded ad doubles it. |
+| Album | Collections of paintings; finishing one pays 500 coins. |
+| Rewarded ads | `showRewarded(placement, onReward)` shows a 3-second test screen. The Android build replaces it with AdMob. Placements: `revive`, `extra_life`, `double_coins`, `daily_double`, `booster_<name>`. |
+
+Saved in localStorage under `pixelpop_eco`.
+
 ## Analytics
 
 `track()` in `index.html` records level start, complete, fail and quit, booster use, settings changes,
