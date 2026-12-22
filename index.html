@@ -591,12 +591,21 @@ function boardPop(i){
   if(BOARD.dirty||!BOARD.c)return;
   const k=BOARD.k,cell=G.cell,x=(i%G.gw)*cell*k,y=Math.floor(i/G.gw)*cell*k,w=cell*k;
   const x0=Math.floor(x),y0=Math.floor(y),x1=Math.ceil(x+w),y1=Math.ceil(y+w);
-  BOARD.c.getContext('2d').drawImage(BOARD.pc,x0,y0,x1-x0,y1-y0,x0,y0,x1-x0,y1-y0);
+  const c2=BOARD.c.getContext('2d');
+  c2.drawImage(BOARD.pc,x0,y0,x1-x0,y1-y0,x0,y0,x1-x0,y1-y0);
+  // re-lay the neighbours' shadows and tiles over the hole's edges
+  const gx=i%G.gw,gy=Math.floor(i/G.gw),prev=cx;cx=c2;
+  try{cx.save();cx.beginPath();cx.rect(x0,y0,x1-x0,y1-y0);cx.clip();cx.scale(k,k);
+    for(let pass=0;pass<2;pass++)for(let yy=gy-1;yy<=gy+1;yy++)for(let xx=gx-1;xx<=gx+1;xx++){
+      if(xx<0||yy<0||xx>=G.gw||yy>=G.gh)continue;const col=G.grid[yy*G.gw+xx];if(!col)continue;
+      (pass?drawCell:cellShadow)(col,xx*cell,yy*cell,cell);}
+    cx.restore();}finally{cx=prev;}
 }
+function cellShadow(c,x,y,s){cx.fillStyle='rgba(30,10,70,0.42)';rr(x+s*0.06,y+s*0.18,s,s,s*0.2);cx.fill();}
 
 // ---------- game state ----------
 const SPEED=230, GAP=40, BELT_CAP=5;
-const G={state:'splash',splash:{p:0,target:0,cards:[],loaded:false,ready:false,t0:0},fade:0,intro:false,introT:0,li:0,time:0,shake:0,flash:0,combo:null,endT:0,particles:[],floaters:[],bullets:[],belt:[],pending:[],columns:[],dock:[],capFlash:0};
+const G={state:'splash',splash:{p:0,target:0,cards:[],loaded:false,ready:false,t0:0},fade:0,intro:false,introT:0,li:0,time:0,shake:0,flash:0,combo:null,endT:0,particles:[],floaters:[],bullets:[],ghosts:[],flashes:[],belt:[],pending:[],columns:[],dock:[],capFlash:0};
 const SAVE_KEY='vaporpop_cleared';
 let cleared={};try{cleared=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}');}catch(e){}
 
@@ -610,7 +619,7 @@ function startLevel(i,intro=true){
   const total=g.filter(Boolean).length;
   Object.assign(G,{state:'play',li:i,lv,gw:w,gh:h,grid:g.slice(),orig:g.slice(),total,remaining:total,
     columns:buildShooters(g,w,h,lv,rng),dock:new Array(lv.dock).fill(null),belt:[],pending:[],
-    bullets:[],particles:[],floaters:[],moves:0,boosterUsed:false,endTimer:0,capFlash:0,reason:'',combo:null,flash:0,endT:0,stars:0,intro,introT:0,settings:false});
+    bullets:[],ghosts:[],flashes:[],particles:[],floaters:[],moves:0,boosterUsed:false,endTimer:0,capFlash:0,reason:'',combo:null,flash:0,endT:0,stars:0,intro,introT:0,settings:false});
   G.nShooters=G.columns.reduce((a,c)=>a+c.length,0);G.attempt=ATTEMPTS[i];G.levelTime=0;
   layoutBoard();markBoard();
   track('level_start',{level:i<ENDLESS_INDEX?i+1:'endless',attempt:G.attempt,pixels:total,buddies:G.nShooters});
@@ -658,7 +667,7 @@ function tryFire(s,p){
   else{for(let x=0;x<gw;x++){const i=lane*gw+x;if(grid[i]){idx=i;break;}}}
   if(idx<0)return;
   if(grid[idx]!==s.color){s.streak=0;return;}
-  grid[idx]=null;boardPop(idx);G.remaining--;s.ammo--;s.streak++;
+  grid[idx]=null;G.remaining--;s.ammo--;s.streak++;
   G.bullets.push({sx:p.x,sy:p.y,idx,color:s.color,t:0,dur:0.09});
   SFX.pop(s.streak);
   if(s.streak===3)combo('good',3);else if(s.streak===5)combo('great',5);else if(s.streak>=10&&s.streak%5===0)combo('awesome',s.streak);
@@ -708,9 +717,15 @@ function step(dt){
     b.t+=dt;
     if(b.t>=b.dur){
       G.bullets.splice(G.bullets.indexOf(b),1);
-      const c=cellCenter(b.idx);burst(c.x,c.y,PAL[b.color],6,90);
+      const c=cellCenter(b.idx);burst(c.x,c.y,PAL[b.color],8,130);
+      const dx=c.x-b.sx,dy=c.y-b.sy,d=Math.hypot(dx,dy)||1;
+      G.ghosts.push({x:c.x,y:c.y,vx:dx/d*70+(Math.random()-0.5)*60,vy:dy/d*70-120,rot:(Math.random()-0.5)*3,color:b.color,t:0});
+      G.flashes.push({idx:b.idx,t:0});
+      boardPop(b.idx);
     }
   }
+  for(const g of G.ghosts)g.t+=dt;G.ghosts=G.ghosts.filter(g=>g.t<0.42);
+  for(const f of G.flashes)f.t+=dt;G.flashes=G.flashes.filter(f=>f.t<0.35);
   for(const q of G.particles){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=260*dt;q.life-=dt;}
   G.particles=G.particles.filter(q=>q.life>0);
   for(const f of G.floaters){f.y-=30*dt;f.life-=dt;}
@@ -1029,7 +1044,13 @@ function drawPlay(){
   rr(bx-5,by-5,bw+10,bh+10,10);cx.fillStyle='#e9dcff';cx.fill();
   drawBoard();
   cx.save();rr(bx,by,bw,bh,6);cx.clip();
-  for(const b of G.bullets){const k=b.t/b.dur,s=cell*(1+0.25*k),i=b.idx;drawCell(b.color,bx+(i%gw)*cell-(s-cell)/2,by+Math.floor(i/gw)*cell-(s-cell)/2,s);}
+  for(const b of G.bullets){const i=b.idx;drawCell(b.color,bx+(i%gw)*cell,by+Math.floor(i/gw)*cell,cell);}
+  for(const f of G.flashes){const a=1-f.t/0.35,i=f.idx,x=bx+(i%gw)*cell,y=by+Math.floor(i/gw)*cell;cx.globalAlpha=a*0.85;cx.fillStyle='#fff';cx.fillRect(x,y,cell,cell);}
+  cx.globalAlpha=1;
+  cx.restore();
+  for(const g of G.ghosts){const k=g.t/0.42,s=cell*(1+0.9*k);cx.save();cx.globalAlpha=Math.max(0,1-k*k);cx.translate(g.x+g.vx*g.t,g.y+g.vy*g.t+300*g.t*g.t);cx.rotate(g.rot*k);
+    drawCell(g.color,-s/2,-s/2,s);cx.restore();}
+  cx.save();
   cx.restore();
   // conveyor loop
   const flash=G.capFlash>0&&Math.floor(G.capFlash*10)%2===0;
@@ -1111,7 +1132,7 @@ function drawBoard(){
       cx=pc.getContext('2d');cx.scale(k,k);rr(0,0,bw,bh,6);cx.clip();
       cx.imageSmoothingQuality='high';cx.drawImage(getPainting(G.lv),0,0,bw,bh);
       cx=c.getContext('2d');cx.drawImage(pc,0,0);cx.scale(k,k);
-      for(let i=0;i<G.grid.length;i++){const col=G.grid[i];if(col)drawCell(col,(i%gw)*cell,Math.floor(i/gw)*cell,cell);}
+      for(let pass=0;pass<2;pass++)for(let i=0;i<G.grid.length;i++){const col=G.grid[i];if(col)(pass?drawCell:cellShadow)(col,(i%gw)*cell,Math.floor(i/gw)*cell,cell);}
     }finally{cx=prev;}
     Object.assign(BOARD,{c,pc,dirty:false,k,w:bw,h:bh});
   }
