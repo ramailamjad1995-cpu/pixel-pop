@@ -1287,6 +1287,7 @@ function draw(){
   if(G.state==='splash')drawSplash();
   else if(G.state==='title')drawTitle();
   else if(G.state==='album')drawAlbum();
+  else if(G.intro&&G.state==='play'&&(G.from==='title'||G.from==='album')){if(G.from==='album')drawAlbum();else drawTitle();drawIntro();}
   else{drawPlay();drawCombo();drawParticles();if(G.state==='win'||G.state==='lose')drawOverlay();if(G.intro&&G.state==='play')drawIntro();}
   if(G.modal)drawModal();
   if(G.settings)drawSettings();
@@ -1384,7 +1385,7 @@ function drawIntro(){
   rr(84,166,252,54,20);cx.fillStyle=g;cx.fill();
   text(levelName(G.li)+(G.lv.hard?' · HARD':''),DW/2,194,G.lv.hard?26:30,'#fff','center','#9a1f63');
   closeIcon(360,198);
-  addBtn(334,172,52,52,()=>{SFX.click();G.intro=false;G.state='title';});
+  addBtn(334,172,52,52,()=>{SFX.click();G.intro=false;G.state=G.from==='album'?'album':'title';});
   text(G.lv.name,DW/2,246,24,'#8a4dff');
   card(DW/2-84,266,168,168);
   drawArt(G.orig,G.gw,G.gh,DW/2-78,272,156);
@@ -1426,7 +1427,7 @@ function tickLives(){
 function lifeTimer(){if(ECO.lives>=LIFE_MAX)return 'FULL';const s=Math.max(0,Math.ceil((LIFE_MS-(Date.now()-ECO.lifeTs))/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 function loseLife(){tickLives();if(ECO.lives>=LIFE_MAX)ECO.lifeTs=Date.now();ECO.lives=Math.max(0,ECO.lives-1);saveEco();track('life_lost',{lives:ECO.lives});}
 function addLife(n,source){ECO.lives=Math.min(LIFE_MAX,ECO.lives+n);if(ECO.lives>=LIFE_MAX)ECO.lifeTs=0;saveEco();track('life_gained',{amount:n,source,lives:ECO.lives});}
-function playLevel(i,intro=true){tickLives();if(ECO.lives<=0){G.modal={type:'lives'};SFX.deny();return;}startLevel(i,intro);}
+function playLevel(i,intro=true){G.from=G.state;tickLives();if(ECO.lives<=0){G.modal={type:'lives'};SFX.deny();return;}startLevel(i,intro);}
 
 // ---- rewarded ads: placeholder test screen until AdMob is wired into the Android build ----
 function showRewarded(placement,onReward){G.ad={placement,t:0,onReward};track('ad_rewarded_start',{placement});}
