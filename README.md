@@ -49,6 +49,10 @@ PWAs need HTTPS; every host above provides it.
 2. Commit and push to `main`.
 3. Players get the new version on their next launch (the page is fetched network-first).
 
+## Themes
+
+Five themes of 6 picture levels: Animals, Fruits, Cars, Sports, People. A level whose picture is not in `art/levels/` yet shows as COMING SOON. Spare pictures from earlier themes are in `art/extra/`.
+
 ## Progression and economy (Phase 1)
 
 | System | Rules |
