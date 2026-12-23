@@ -1,11 +1,11 @@
 // Pixel Pop service worker: offline app shell (everything is self-hosted).
 // Bump CACHE when you ship a new version so players get the update.
-const CACHE = 'pixelpop-v13';
+const CACHE = 'pixelpop-v14';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
   './fonts/lilita-one-latin.woff2', './fonts/lilita-one-latin-ext.woff2',
   ...['banner', 'buddy-3d', 'buddy-3d-shoot', 'buddy-sad', 'card-frame', 'check-badge', 'close', 'coin-burst', 'combo-awesome', 'combo-good', 'combo-great', 'icon-album', 'icon-daily', 'icon-endless', 'logo', 'mystery', 'padlock', 'pellet', 'pixel-cube-3d', 'play-badge', 'question', 'sparkle', 'splash-bg', 'star-empty', 'star-full', 'sunburst', 'theme-ribbon', 'tile-current', 'tile-done', 'tile-locked', 'win-ribbon'].map(n => `./ui/${n}.webp`),
-  ...['animals-bunny.webp', 'animals-fox.webp', 'animals-kitten.webp', 'animals-owl.webp', 'animals-panda.webp', 'animals-puppy.webp', 'fruits-strawberry.webp'].map(n => `./art/levels/${n}`)];
+  ...['animals-bunny.webp', 'animals-fox.webp', 'animals-kitten.webp', 'animals-owl.webp', 'animals-panda.webp', 'animals-puppy.webp', 'cars-fire-truck.webp', 'cars-ice-cream-van.webp', 'cars-police-car.webp', 'cars-race-car.webp', 'cars-school-bus.webp', 'cars-taxi.webp', 'fruits-apple.webp', 'fruits-banana.webp', 'fruits-grapes.webp', 'fruits-orange.webp', 'fruits-strawberry.webp', 'fruits-watermelon.webp', 'people-india.webp', 'people-japan.webp', 'people-korea.webp', 'people-mexico.webp', 'people-nigeria.webp', 'people-scotland.webp', 'sports-basketball.webp', 'sports-medal.webp', 'sports-skateboard.webp', 'sports-soccer-ball.webp', 'sports-tennis.webp', 'sports-trophy.webp'].map(n => `./art/levels/${n}`)];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
